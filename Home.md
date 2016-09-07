@@ -1,5 +1,8 @@
 # 中文Wiki
 
+### 文档
+ - [中文详细编译手册](https://github.com/tencent-wechat/phxsql/wiki/%E4%B8%AD%E6%96%87%E8%AF%A6%E7%BB%86%E7%BC%96%E8%AF%91%E6%89%8B%E5%86%8C)
+
 ### 实现原理介绍
  - [MySQL半同步复制的数据一致性探讨](http://mp.weixin.qq.com/s?__biz=MzI4NDMyNTU2Mw==&mid=2247483726&idx=1&sn=a295d87b4f6d1394a17b33d7c71989e5&scene=0) 
  - [PhxSQL架构介绍](https://mp.weixin.qq.com/s?__biz=MzI4NDMyNTU2Mw==&mid=2247483783&idx=1&sn=a2d6e589f1f591ded7703eb74aefccbe&scene=2&srcid=0830GCo3MeZuaDcAKLAx69NK&from=timeline&isappinstalled=0&pass_ticket=rA59zxDITPBCt6NOk3HJC%2F7lUs8iukdXZiQuN9X5b7E%3D) 
