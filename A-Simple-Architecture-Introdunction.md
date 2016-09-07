@@ -65,19 +65,21 @@ The pending binlog problem can been solved by the reliable log storage which is 
 
 ![](http://mmbiz.qpic.cn/mmbiz_jpg/UqFrHRLeCAmtcPlOX5oPmoR3BGn3gmFOrgdky3hHPIsBsOFCp2vmfgs6GB9v9J0QD1BcpkadhbicuIZ4RbgceOQ/640?wx_fmt=jpeg)
 
-As figure 5 describes, Host A had been a master before Transaction 3 is replicated and host B is elected as a new master at the same time. Then host B replicates Transaction 4 which host A will receive. 
-But Transaction 3 will still existed in Host A which will make them inconsistent.
+As a normal MySQL failover architecture:
+- Host A was crash before the transaction 3 had been replicated to Host B
+- Host B had been elected as a new master
+- Host A was recovery
+- The transaction 4 had been executed on Host B, and had been replicated to Host A
+- The transaction 3 is missing
 
-This defect dues to the incompleteness of MySQL replication protocol. Even by adding an extra service like ZooKeeper, it doesn't work. For example:
+This defect dues to the incompleteness of the failover operations. Even by adding an extra service like ZooKeeper, it still doesn't work. It is not an atomic operation between master query and the operations which depends on the query results. 
+> For example, Host A execute the following two operations:
+    1. Host A got the master lock
+    2. Execute a transaction and replicate binlog to slave
+> The Host A had been hung up for a long time before step 2, and during these time the Host B got the master lock, the problem is still existing.
 
-> 1. It is not an atomical operation between master query and the operations which depends on the query results. For example, Host A execute the following two operations:
-    1. Query a ZK server who is master.(ZK replied A is master)
-    2. Execute a binlog replication operation according the result.
-But here, the waiting time between operation 1 and 2 may last for a long time, such as 1 day, but a new master has been changed, resulting in the data inconsistency. 
+This problem can been solved by using the Paxos for binlog replication and master election. With Paxos, there is a total ordering for the binlog event and the master election event. For a complete discussion of this problem is very complex, we do not make more discussion in this article.
 
-> 2. This service must have a strong availability.
-
-Paxos has been used to solve these puzzles. But we don't want to discuss the detail here sinces it's a complex and sophisticated.
 As is known, Paxos Protocol has a very low performance without leader or master exists. That's why we have a master in PhxSQL.
 
 Features of PhxSQL Master :
