@@ -77,11 +77,11 @@ This problem can been solved by using the Paxos for both binlog replication and 
 PhxSQL uses Paxos for both binlog replication and master election. The phxbinlogsvr as the agent of PhxSQL node will initiate master election, renew or check master lease periodically, check the progress of the binlog had been applied and switch MySQL's role as need.
 
 Here are the principle of the PhxSQL master:
-1. All PhxSQL node are slave as the begining
-2. Phxbinlogsvr initiates a master election by using PhxPaxos library if the master lease is expired
-3. The master phxbinlogsvr renews lease periodically by using PhxPaxos library
-4. There is one master at the most or none
-5. Any binlog which is sent from expired master will be rejected
+  1. All PhxSQL node are slave as the begining
+  2. Phxbinlogsvr initiates a master election by using PhxPaxos library if the master lease is expired
+  3. The master phxbinlogsvr renews lease periodically by using PhxPaxos library
+  4. There is one master at the most or none
+  5. Any binlog which is sent from expired master will be rejected
  
 # PhxSQL Master Switching Process
 ------------
@@ -89,24 +89,24 @@ Here are the principle of the PhxSQL master:
 ![](http://mmbiz.qpic.cn/mmbiz_jpg/UqFrHRLeCAmtcPlOX5oPmoR3BGn3gmFO5JicxdZdCkb6pbia97VkYwRfcHx0cIQdw6lGibO8VXBBKAl3IbM5qxFww/640?wx_fmt=jpeg&tp=webp&wxfrom=5&wx_lazy=1)
 
 PhxSQL has a well-designed master switching process to guarantee data consistency during the master failover period. The details of the master switching process:
-1. Phxbinlogsvr on slave nodes check master lease periodically. Once master lease is expired, goto step 2; 
-2. Phxbinlogsvrs goto step3 if the lastest binlog has been applied to local MySQL, else goto step1; 
-3. Phxbinlogsvrs initiate a master election. One of the phxbinlogsvrs will been elected as master, and the new master will switch the local MySQL as master role (switch the "read-only" variable to "off"). The master phxbinlogsvr gotos step4, other phxbinlogsvrs goto step1
-4. The master phxbinlogsvr keeps a master lease, and renews lease periodically;
-5. The old master gets the definitely status of the pending binlog from the phxbinlogsvr when it recovers from crash, so it can decide to discard or to commit the pending binlog. If the new master has been elected, phxbinlogsvr will switch the local MySQL as slave role (switch the "read-only" variable to "on"), and configure the local MySQL to receive binlog from the local phxbinlogsvr.
+  1. Phxbinlogsvr on slave nodes check master lease periodically. Once master lease is expired, goto step 2; 
+  2. Phxbinlogsvrs goto step3 if the lastest binlog has been applied to local MySQL, else goto step1; 
+  3. Phxbinlogsvrs initiate a master election. One of the phxbinlogsvrs will been elected as master, and the new master will switch the local MySQL as master role (switch the "read-only" variable to "off"). The new master phxbinlogsvr gotos step4, other phxbinlogsvrs goto step1
+  4. The master phxbinlogsvr keeps a master lease, and renews lease periodically;
+  5. The old master gets the definitely status of the pending binlog from the phxbinlogsvr when it recovers from crash, so it can decide to discard or to commit the pending binlog. If the new master has been elected, phxbinlogsvr will switch the local MySQL as slave role (switch the "read-only" variable to "on"), and configure the local MySQL to receive binlog from the local phxbinlogsvr.
 
-# Master Query Trasfering
-
+# Request Trasfering
 ------------
 
-Although Phxbinlogsvr has been solved the defects of master switching, an expired master will reject the writing, there are still some new problems.
+PhxSQL solves the server side problem of failover by using phxbinlogsvr, because it can get the definitely status of the pending binlog from phxbinlogsvr and is switched role automatically by phxbinlogsvr. But there are still some problems at the client side:
+  1. MySQL clients still send write requests to the expired master, and will been rejected by MySQL
+  2. MySQL clients still send read requests to the expired master, and will read the not up-to-date data
 
-1. MySQL clients keep writing data to an expired master, which forcing the clients work fail
-2. Some MySQL clients read data from a expired master that may cause a phantom read.
+![](http://mmbiz.qpic.cn/mmbiz_jpg/UqFrHRLeCAmtcPlOX5oPmoR3BGn3gmFOnwsoZShlibVjkdl1dN8QjUI5ibgpYadibiavJPsia6P4uTFicCt6fXaia7xnw/640?wx_fmt=jpeg)
 
+These two problems can not be avoid because MySQL clients are not able to gain the updated information about the master. A proxy has been added to address these problems in PhxSQL, that is called phxsqlproxy.
 
- These two problems can not be avoid because MySQL clients are not able to gain the updated information about the master. A proxy has been added to address these problems in PhxSQL, that is called phxsqlproxy.
-
+![](http://mmbiz.qpic.cn/mmbiz_jpg/UqFrHRLeCAmtcPlOX5oPmoR3BGn3gmFOuD9zOZrk18oTXBaIibfAicmaLuKwC6N3I5o03E42NdkXx2bq0VebV2LA/640?wx_fmt=jpeg)
 
 As figure 8 shows, any query to a slave Node will be transfered to the current Master Node by the phxsqlproxy. 
 Consequently Phxsqlproxy ensure that the clients can be always executed queries on the current Master Node since there aren't more than 1 Master globally.
