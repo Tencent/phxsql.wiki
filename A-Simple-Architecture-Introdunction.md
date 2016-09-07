@@ -10,7 +10,7 @@ https://github.com/tencent-wechat/phxsql
 
 **PhxSQL  consists of a master node and some slave nodes. With a quorum of nodes working, PhxSQL can provide an uninterrupted service.**
 
-**PhxSQL is built on Percona 5.6, a branch of MySQL, thereforPhxSQL provides almost complete compliance with MySQL. MySQL can be easily replaced by PhxSQL easily without change of client codes.**
+**PhxSQL is built on Percona 5.6, a branch of MySQL, therefore PhxSQL provides almost complete compliance with MySQL. MySQL can be easily replaced by PhxSQL without change of client codes.**
 
 >We use MySQL and Percona interchangeably for they are similar.
 
@@ -24,13 +24,12 @@ The purpose of designing PhxSQL is to solve this defect on MySQL replication(sem
 
 # The Architecture of PhxSQL
 
+![Figure 1](https://mmbiz.qlogo.cn/mmbiz_png/UqFrHRLeCAmtcPlOX5oPmoR3BGn3gmFOY6gLia1gCiajENqYQR1gpWiaC0ibjeJNWJK8HRdaLdib5Y4ShFkEuDpGWlw/0?wx_fmt=png)
 
-  
-
-To solve the two core defects in MySQL cluster(Data remains consistent after binlog replication and master failover),PhxSQL is designed two modules(phxbinlogsvr, phxsqlproxy) and one MySQL plugin(phxsync_master):
-- phxbinlogssvr is charge of mysql binlog replication, master managerment and MySQL supervice.
-- phxsqlproxy is charge of queries from clients which will be transfered to the real master, even failover has been happened.
-- phxsync_master is charge of binlog from MySQL which will be transfered to the local phxbinlogsvr.
+To solve the two core defects in MySQL cluster (Data remains consistent after binlog replication and master failover), two modules(phxbinlogsvr, phxsqlproxy) and one MySQL plugin(phxsync_master) were added:
+- phxbinlogsvr is responsible for MySQL binlog replication, MySQL health monitoring and master election
+- phxsqlproxy is responsible for transfering requests to master if it is a slave
+- phxsync_master is responsible for sending binlog to phxbinlogsvr from MySQL master
  
 A host including phxsqlproxy, MySQL, phxbinlogsvr and phxsync_master plugin is called a PhxSQL Node. As figure 1 described.
 
