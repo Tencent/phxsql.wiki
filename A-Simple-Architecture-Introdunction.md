@@ -37,20 +37,21 @@ A host including phxsqlproxy, MySQL, phxbinlogsvr and phxsync_master plugin is c
 
 ------------
 
-  
+![](http://mmbiz.qpic.cn/mmbiz_jpg/UqFrHRLeCAmtcPlOX5oPmoR3BGn3gmFO4Fe4awsMibgLXxeHxyGPuwunPIoibXfDd0oKnvSDVpQsia4JX1ygVhy4Q/640?wx_fmt=jpeg)
 
-In PhxSQL, MySQL master will not transfer binlog to slave directly any more. Insteadly, Phxsync_master, a plugin of PhxSQL, will transfer the binlog to the local phxbinlogsvr, 
-which will broadcast them to other PhxSQL Nodes via Paxos Protocol instance of Semi-sync Protocol.
+![](http://mmbiz.qpic.cn/mmbiz_jpg/UqFrHRLeCAmtcPlOX5oPmoR3BGn3gmFO85O1bEftdTuoTnRS9nFX6lAWNIicdtSibgYcKVA25iaNpnnTBKrbwqmVw/640?wx_fmt=jpeg)
 
-PhxSQL Slave receives binlog from the local phxbinlogsvr in the same host instead of MySQL master directly.
+In PhxSQL, MySQL master will not send binlog to slave directly any more. The phxsync_master plugin will send the binlog to the local phxbinlogsvr, which will broadcast binlog to other PhxSQL Nodes via Paxos protocol instead of Semi-sync protocol.
 
-> HINT: Paxos library is also implemented by PhxSQL team named PhxPaxos, which is an open source Paxos library using in product enviroment. Clone this repo from https://github.com/tencent-wechat/phxpaxos.
+PhxSQL slave receives binlog from the local phxbinlogsvr in the same host instead of MySQL master.
 
- 
+> HINT: Paxos library is also implemented by PhxSQL team named PhxPaxos, it is at https://github.com/tencent-wechat/phxpaxos.
 
-Despite the locations where the PhxSQL instances are in, by replicating via Paxos Protocol, phxbinlogsvrs can be regarded as a consistent log storage in a global view. 
-The structure of PhxSQL is similar with the struture of a MySQL with a global binlog storage as figure 3 shows. 
-Every pending binlog(the last binlog written by MySQL before reboot) can be judged whether it has been replicated or not as long as the quorum nodes of phxbinlogs works well. 
+![](http://mmbiz.qpic.cn/mmbiz_jpg/UqFrHRLeCAmtcPlOX5oPmoR3BGn3gmFOUSuuFzsdPqjf8w8ics0wxgMjJjWbXY7ibrvloqUOXTKbIwzgV1gw6q8A/640?wx_fmt=jpeg)
+
+![](http://mmbiz.qpic.cn/mmbiz_jpg/UqFrHRLeCAmtcPlOX5oPmoR3BGn3gmFOibucI8HOlfPBeaI0jBlhmu6YYic2SGElxO7icjuTtd0vha8SibqfXjeu1g/640?wx_fmt=jpeg)
+
+The cluster which is composed of multiple phxbinlogsvr can be regarded as a reliable log storage because it use Paxos protocol to replicate binlog among the multipile phxbinlogsvr. PhxSQL uses a reliable log storage to save MySQL's binlog, and the binlog will be global consistency. Every pending binlog(the last binlog written by MySQL before crash) can be queried from phxbinlogsvr to make sure whether it has been saved or not. 
 
 Discussing master and Slave perspectively.
 - Master: While MySQL on master reboots, whether truncating pending binlog or not can be judged from the quorum nodes of phxbinlogs. Like figure 4 shows.
