@@ -1,10 +1,5 @@
-The github link:
-https://github.com/tencent-wechat/phxsql
-
 # Abstract
-
 ------------
-
 
 **PhxSQL is a High-availability and Strong-consistency MySQL cluster. PhxSQL is distinguished for its unique support of linearizable consistency, highly availability, both of which are as strong as that of Zookeeper, and serializable isolation level of transaction.**
 
@@ -34,7 +29,6 @@ To solve the two core defects in MySQL cluster (Data remains consistent after bi
 A host including phxsqlproxy, MySQL, phxbinlogsvr and phxsync_master plugin is called a PhxSQL Node. As figure 1 described.
 
 # PhxSQL Replication Process
-
 ------------
 
 ![](http://mmbiz.qpic.cn/mmbiz_jpg/UqFrHRLeCAmtcPlOX5oPmoR3BGn3gmFO4Fe4awsMibgLXxeHxyGPuwunPIoibXfDd0oKnvSDVpQsia4JX1ygVhy4Q/640?wx_fmt=jpeg)
@@ -60,7 +54,6 @@ The process of the master and slave:
 The pending binlog problem can been solved by the reliable log storage which is composed of multiple phxbinlogsvr.
  
 # PhxSQL Master Management
-
 ------------
 
 ![](http://mmbiz.qpic.cn/mmbiz_jpg/UqFrHRLeCAmtcPlOX5oPmoR3BGn3gmFOrgdky3hHPIsBsOFCp2vmfgs6GB9v9J0QD1BcpkadhbicuIZ4RbgceOQ/640?wx_fmt=jpeg)
@@ -79,31 +72,29 @@ This defect dues to the incompleteness of the failover operations. Even by addin
 
 > The Host A had been hung up for a long time before step 2, and during these time the Host B got the master lock, the problem is still existing.
 
-This problem can been solved by using the Paxos for binlog replication and master election. With Paxos, there is a total ordering for the binlog event and the master election event. For a complete discussion of this problem is very complex, we do not make more discussion in this article.
+This problem can been solved by using the Paxos for both binlog replication and master election. With Paxos, there is a total ordering for the binlog event and the master election event. For a complete discussion of this problem is very complex, we do not make more discussion in this article.
 
-As is known, Paxos Protocol has a very low performance without leader or master exists. That's why we have a master in PhxSQL.
+PhxSQL uses Paxos for both binlog replication and master election. The phxbinlogsvr as the agent of PhxSQL node will initiate master election, renew or check master lease periodically, check the progress of the binlog had been applied and switch MySQL's role as need.
 
-Features of PhxSQL Master :
-1.	Master is elected by using PhxPaxos which is implemented in phxbinlogsvr to avoid a single point disaster.
-2.	Master has a lease and renew at a regular time. A new master election will be processed after the lease expired.
-3.	There is less than 1 master or none globally.
-4.	Any binlogs sent from expired master will be rejected.
+Here are the principle of the PhxSQL master:
+1. All PhxSQL node are slave as the begining
+2. Phxbinlogsvr initiates a master election by using PhxPaxos library if the master lease is expired
+3. The master phxbinlogsvr renews lease periodically by using PhxPaxos library
+4. There is one master at the most or none
+5. Any binlog which is sent from expired master will be rejected
  
- 
-# PhxSQL Master Switching Procedure
-
+# PhxSQL Master Switching Process
 ------------
 
-As mentioned above, PhxSQL has been solved the two critical problems that other HA clusters hasn't: keeping data consistency while failover and switching master safely. 
-Following discussing the details of master Switch Procedure.
- 
+![](http://mmbiz.qpic.cn/mmbiz_jpg/UqFrHRLeCAmtcPlOX5oPmoR3BGn3gmFO5JicxdZdCkb6pbia97VkYwRfcHx0cIQdw6lGibO8VXBBKAl3IbM5qxFww/640?wx_fmt=jpeg&tp=webp&wxfrom=5&wx_lazy=1)
 
-1.	Phxbinlogsvr on Slave Nodes checks master lease regularly. Once master lease expired, go to step 2; 
-2.	Phxbinlogsvr checks if all relay-log has been executed. If yes, go to step 3, else go to step1; 
-3.	Phxbinlogsvr begins a vote for being a master via Paxos. It will be promoted to be a master and switch the "read-only" variable to "off" in MySQL if this vote was accepted. Go to step 1 if the operations abort.
-4.  Old master executes recovery as a slave: truncate binlog if necessary and start to receive binlog from the local phxbinlogsvr, meanwhile switching the "read-only" variable to "on".
- 
- 
+PhxSQL has a well-designed master switching process to guarantee data consistency during the master failover period. The details of the master switching process:
+1. Phxbinlogsvr on slave nodes check master lease periodically. Once master lease is expired, goto step 2; 
+2. Phxbinlogsvrs goto step3 if the lastest binlog has been applied to local MySQL, else goto step1; 
+3. Phxbinlogsvrs initiate a master election. One of the phxbinlogsvrs will been elected as master, and the new master will switch the local MySQL as master role (switch the "read-only" variable to "off"). The master phxbinlogsvr gotos step4, other phxbinlogsvrs goto step1
+4. The master phxbinlogsvr keeps a master lease, and renews lease periodically;
+5. The old master gets the definitely status of the pending binlog from the phxbinlogsvr when it recovers from crash, so it can decide to discard or to commit the pending binlog. If the new master has been elected, phxbinlogsvr will switch the local MySQL as slave role (switch the "read-only" variable to "on"), and configure the local MySQL to receive binlog from the local phxbinlogsvr.
+
 # Master Query Trasfering
 
 ------------
