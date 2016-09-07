@@ -1,0 +1,187 @@
+The github link:
+https://github.com/tencent-wechat/phxsql
+
+# Abstract
+
+------------
+
+
+**PhxSQL is a High-availability and Strong-consistency MySQL cluster. PhxSQL is distinguished for its unique support of linearizable consistency, highly availability, both of which are as strong as that of Zookeeper, and serializable isolation level of transaction.**
+
+**PhxSQL  consists of a master node and some slave nodes. With a quorum of nodes working, PhxSQL can provide an uninterrupted service.**
+
+**PhxSQL is built on Percona 5.6, a branch of MySQL, thereforPhxSQL provides almost complete compliance with MySQL. MySQL can be easily replaced by PhxSQL easily without change of client codes.**
+
+>We use MySQL and Percona interchangeably for they are similar.
+
+Most of MySQL cluster solutions risk data loss and therefore data inconsistency for loss-less replication between a master and slaves. Following are two simple cases:
+- While the latest binlog fail to replica, the other nodes, expired master and some updated slaves which have received this binlog, have to be rollbacked the binlog, but the rollback process in slave doesn’t work now.
+- Some clients continue to read data from the expired master after master failover.
+ 
+> We have issued some articles about the defect on mysql replication(written by Chinese) [PhxSQL系列：MySQL数据不一致的背后](TODO: a new link from mp.weixin.qq.com "PhxSQL系列：MySQL数据不一致的背后")。
+ 
+The purpose of designing PhxSQL is to solve this defect on MySQL replication(semi-sync included). which makes it possible for MySQL to really provide a strong consistent and high available data-service.
+
+# The Architecture of PhxSQL
+
+
+  
+
+To solve the two core defects in MySQL cluster(Data remains consistent after binlog replication and master failover),PhxSQL is designed two modules(phxbinlogsvr, phxsqlproxy) and one MySQL plugin(phxsync_master):
+- phxbinlogssvr is charge of mysql binlog replication, master managerment and MySQL supervice.
+- phxsqlproxy is charge of queries from clients which will be transfered to the real master, even failover has been happened.
+- phxsync_master is charge of binlog from MySQL which will be transfered to the local phxbinlogsvr.
+ 
+A host including phxsqlproxy, MySQL, phxbinlogsvr and phxsync_master plugin is called a PhxSQL Node. As figure 1 described.
+
+# PhxSQL Replication Procedure
+
+------------
+
+  
+
+In PhxSQL, MySQL master will not transfer binlog to slave directly any more. Insteadly, Phxsync_master, a plugin of PhxSQL, will transfer the binlog to the local phxbinlogsvr, 
+which will broadcast them to other PhxSQL Nodes via Paxos Protocol instance of Semi-sync Protocol.
+
+PhxSQL Slave receives binlog from the local phxbinlogsvr in the same host instead of MySQL master directly.
+
+> HINT: Paxos library is also implemented by PhxSQL team named PhxPaxos, which is an open source Paxos library using in product enviroment. Clone this repo from https://github.com/tencent-wechat/phxpaxos.
+
+ 
+
+Despite the locations where the PhxSQL instances are in, by replicating via Paxos Protocol, phxbinlogsvrs can be regarded as a consistent log storage in a global view. 
+The structure of PhxSQL is similar with the struture of a MySQL with a global binlog storage as figure 3 shows. 
+Every pending binlog(the last binlog written by MySQL before reboot) can be judged whether it has been replicated or not as long as the quorum nodes of phxbinlogs works well. 
+
+Discussing master and Slave perspectively.
+- Master: While MySQL on master reboots, whether truncating pending binlog or not can be judged from the quorum nodes of phxbinlogs. Like figure 4 shows.
+- Slave: Slave only receives binlog from the local phxbinlogsvr. Truncating binlog doesn't necessary when slave reboots, since all these binlogs in the phxbinlogsvr have been storaged safely via Paxos Protocol.
+
+By establishing a binlog storage cluster, the problem about the process of rollbacking pending binlog has been solved.
+ 
+# PhxSQL Master Management
+
+------------
+
+   
+
+As figure 5 describes, Host A had been a master before Transaction 3 is replicated and host B is elected as a new master at the same time. Then host B replicates Transaction 4 which host A will receive. 
+But Transaction 3 will still existed in Host A which will make them inconsistent.
+
+This defect dues to the incompleteness of MySQL replication protocol. Even by adding an extra service like ZooKeeper, it doesn't work. For example:
+
+> 1. It is not an atomical operation between master query and the operations which depends on the query results. For example, Host A execute the following two operations:
+    1. Query a ZK server who is master.(ZK replied A is master)
+    2. Execute a binlog replication operation according the result.
+But here, the waiting time between operation 1 and 2 may last for a long time, such as 1 day, but a new master has been changed, resulting in the data inconsistency. 
+
+> 2. This service must have a strong availability.
+
+Paxos has been used to solve these puzzles. But we don't want to discuss the detail here sinces it's a complex and sophisticated.
+As is known, Paxos Protocol has a very low performance without leader or master exists. That's why we have a master in PhxSQL.
+
+Features of PhxSQL Master :
+1.	Master is elected by using PhxPaxos which is implemented in phxbinlogsvr to avoid a single point disaster.
+2.	Master has a lease and renew at a regular time. A new master election will be processed after the lease expired.
+3.	There is less than 1 master or none globally.
+4.	Any binlogs sent from expired master will be rejected.
+ 
+ 
+# PhxSQL Master Switching Procedure
+
+------------
+
+As mentioned above, PhxSQL has been solved the two critical problems that other HA clusters hasn't: keeping data consistency while failover and switching master safely. 
+Following discussing the details of master Switch Procedure.
+ 
+
+1.	Phxbinlogsvr on Slave Nodes checks master lease regularly. Once master lease expired, go to step 2; 
+2.	Phxbinlogsvr checks if all relay-log has been executed. If yes, go to step 3, else go to step1; 
+3.	Phxbinlogsvr begins a vote for being a master via Paxos. It will be promoted to be a master and switch the "read-only" variable to "off" in MySQL if this vote was accepted. Go to step 1 if the operations abort.
+4.  Old master executes recovery as a slave: truncate binlog if necessary and start to receive binlog from the local phxbinlogsvr, meanwhile switching the "read-only" variable to "on".
+ 
+ 
+# Master Query Trasfering
+
+------------
+
+Although Phxbinlogsvr has been solved the defects of master switching, an expired master will reject the writing, there are still some new problems.
+
+1. MySQL clients keep writing data to an expired master, which forcing the clients work fail
+2. Some MySQL clients read data from a expired master that may cause a phantom read.
+
+
+ These two problems can not be avoid because MySQL clients are not able to gain the updated information about the master. A proxy has been added to address these problems in PhxSQL, that is called phxsqlproxy.
+
+
+As figure 8 shows, any query to a slave Node will be transfered to the current Master Node by the phxsqlproxy. 
+Consequently Phxsqlproxy ensure that the clients can be always executed queries on the current Master Node since there aren't more than 1 Master globally.
+
+
+# PhxSQL Performance Testing
+
+------------
+
+We used sysbench as a test tool to compare a performance difference between PhxSQL and MySQL semi-sync. Following is the result:
+- Read: PhxSQL is slightly lower than MySQL semi-sync since there phxsqlproxy spends some CPU.
+- Write: PhxSQL is better (15%~) than MySQL semi-sync since the implementing is more effectively.
+
+|              | Read    |              | Write   |           |
+|--------------|-----------|--------------|-----------|-----------|
+| Client Threads | QPS       | Avg Response Time         | QPS       | Avg Response Time      |
+| 200          | Decrease ~3%  | Increase ~2% |Increase ~25% | Decrease ~20% |
+| 500          | Decrease ~13% | Increase ~10%    | Increase ~16% | Decrease ~10% |
+
+
+#### Testing Enviroment and Detail
+* Host Information 
+  * CPU : Intel(R) Xeon(R) CPU E5-2420 0 @ 1.90GHz * 24  
+  * Memory : 32G  
+  * Disk : SSD Raid10  
+  * Ping
+    * Master -> Slave : 3 ~ 4ms
+    * Client -> Master : 4ms
+
+* Tools And Arguments 
+  * sysbench  
+  * --oltp-tables-count=10  
+  * --oltp-table-size=1000000  
+  * --num-threads=500  
+  * --max-requests=100000  
+  * --report-interval=1 
+  * --max-time=200
+* Test Content
+  * Apply different test sets between PhxSQL and MySQL semi-sync with different client threads. 
+      * insert.lua (100% write queries)
+      * select.lua (0% write queries)
+      * OLTP.lua (20% write queris)
+
+* Result
+
+Client Threads：200
+
+
+|      Test Clusters     |                          |             |     Test Sets    |           |                     |                      |
+|-----------------------------------------------|------------------------------------------|---------------|----------------------|--------------|---------------------|-------------------------------------------|
+|            | insert.lua      |             | select.lua     |           | OLTP.lua     |               |
+|             | QPS                | Response Time        | QPS              | Response Time      | QPS             | Response Time          |
+|           PhxSQL         | 5076               | 39.34/56.93 | 46334            | 4.21/5.12 | 25657           | 140.16/186.39 |
+ |      MySQL semi-sync      | 4055               | 49.27/66.64 | 47528            | 4.10/5.00 | 20391           | 176.39/226.76 |
+
+Client Threads：500
+
+|     Test Clusters    |                          |             |     Test Sets    |           |                     |                      |
+|----------------------|------------------------------------------|---------------|----------------------|--------------|---------------------|-------------------------------------------|
+|             | insert.lua      |             | select.lua     |           | OLTP.lua     |               |
+|             | QPS                | Response Time        | QPS              | Response Time      | QPS             | Response Time         |
+| PhxSQL      | 8260               | 60.41/83.14 | 105928           | 4.58/5.81 | 46543           | 192.93/242.85 |
+| MySQL semi-sync | 7072               | 70.60/91.72 | 121535           | 4.17/5.08 | 33229           | 270.38/345.84 |
+** NOTE：The 2 values of Costs represent average costs and 95% percentile costs. The unit is MS.**
+
+
+# Summary
+
+------------
+
+PhxSQL has been solved the defects about MySQL replication and Master switching so that data remains consistent while master failover. 
+Plus PhxSQL has a better writing performance than MySQL semi-sync replication although the reading queries perform slightly lower.
