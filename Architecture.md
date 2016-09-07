@@ -12,11 +12,14 @@
 Most of MySQL cluster solutions risk data loss and therefore data inconsistency for loss-less replication between a master and slaves. Following are two simple cases:
 - While the latest binlog fail to replica, the other nodes, expired master and some updated slaves which have received this binlog, have to be rollbacked the binlog, but the rollback process in slave doesn’t work now.
 - Some clients continue to read data from the expired master after master failover.
- 
-> We have issued some articles about the defect on mysql replication(written by Chinese) [PhxSQL系列：MySQL数据不一致的背后](http://mp.weixin.qq.com/s?__biz=MzI4NDMyNTU2Mw==&mid=2247483726&idx=1&sn=a295d87b4f6d1394a17b33d7c71989e5&scene=0)。
-> [semi-sync: incorrect crash recovery handling](https://bugs.mysql.com/bug.php?id=80395)
-> [Enhanced semisync replication](https://mariadb.atlassian.net/browse/MDEV-162)
- 
+
+> There are some bug reports related to these problems:
+- [semi-sync: incorrect crash recovery handling](https://bugs.mysql.com/bug.php?id=80395)
+- [Enhanced semisync replication](https://mariadb.atlassian.net/browse/MDEV-162)
+
+> We have issued some articles about the defect on mysql replication(written by Chinese) 
+- [PhxSQL系列：MySQL数据不一致的背后](http://mp.weixin.qq.com/s?__biz=MzI4NDMyNTU2Mw==&mid=2247483726&idx=1&sn=a295d87b4f6d1394a17b33d7c71989e5&scene=0)。
+
 The purpose of designing PhxSQL is to solve this defect on MySQL replication(semi-sync included). which makes it possible for MySQL to really provide a strong consistent and high available data-service.
 
 # The Architecture of PhxSQL
