@@ -74,8 +74,9 @@ As a normal MySQL failover architecture:
 
 This defect dues to the incompleteness of the failover operations. Even by adding an extra service like ZooKeeper, it still doesn't work. It is not an atomic operation between master query and the operations which depends on the query results. 
 > For example, Host A execute the following two operations:
-    1. Host A got the master lock
-    2. Execute a transaction and replicate binlog to slave
+  1. Host A got the master lock
+  2. Execute a transaction and replicate binlog to slave
+
 > The Host A had been hung up for a long time before step 2, and during these time the Host B got the master lock, the problem is still existing.
 
 This problem can been solved by using the Paxos for binlog replication and master election. With Paxos, there is a total ordering for the binlog event and the master election event. For a complete discussion of this problem is very complex, we do not make more discussion in this article.
