@@ -33,7 +33,7 @@ To solve the two core defects in MySQL cluster (Data remains consistent after bi
  
 A host including phxsqlproxy, MySQL, phxbinlogsvr and phxsync_master plugin is called a PhxSQL Node. As figure 1 described.
 
-# PhxSQL Replication Procedure
+# PhxSQL Replication Process
 
 ------------
 
@@ -53,17 +53,17 @@ PhxSQL slave receives binlog from the local phxbinlogsvr in the same host instea
 
 The cluster which is composed of multiple phxbinlogsvr can be regarded as a reliable log storage because it use Paxos protocol to replicate binlog among the multipile phxbinlogsvr. PhxSQL uses a reliable log storage to save MySQL's binlog, and the binlog will be global consistency. Every pending binlog(the last binlog written by MySQL before crash) can be queried from phxbinlogsvr to make sure whether it has been saved or not. 
 
-Discussing master and Slave perspectively.
-- Master: While MySQL on master reboots, whether truncating pending binlog or not can be judged from the quorum nodes of phxbinlogs. Like figure 4 shows.
-- Slave: Slave only receives binlog from the local phxbinlogsvr. Truncating binlog doesn't necessary when slave reboots, since all these binlogs in the phxbinlogsvr have been storaged safely via Paxos Protocol.
+The process of the master and slave:
+- Master: When the MySQL master recovers from crash, the pending binlog is queried from phxbinlogsvr to decide whether to discard (truncate the binlog file) or to commit (apply to innodb). Like figure 4 shows.
+- Slave: The binlog which slaves have received is accepted by Paxos protocol, it is global consistency. All slaves have same binlog, there are not pending binlog on slaves.
 
-By establishing a binlog storage cluster, the problem about the process of rollbacking pending binlog has been solved.
+The pending binlog problem can been solved by the reliable log storage which is composed of multiple phxbinlogsvr.
  
 # PhxSQL Master Management
 
 ------------
 
-   
+![](http://mmbiz.qpic.cn/mmbiz_jpg/UqFrHRLeCAmtcPlOX5oPmoR3BGn3gmFOrgdky3hHPIsBsOFCp2vmfgs6GB9v9J0QD1BcpkadhbicuIZ4RbgceOQ/640?wx_fmt=jpeg)
 
 As figure 5 describes, Host A had been a master before Transaction 3 is replicated and host B is elected as a new master at the same time. Then host B replicates Transaction 4 which host A will receive. 
 But Transaction 3 will still existed in Host A which will make them inconsistent.
