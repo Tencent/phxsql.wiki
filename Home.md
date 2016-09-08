@@ -14,3 +14,4 @@
 
 ### 文章
  - [安装 PhxSQL 笔记 by hzlpy](http://chuzhiyan.com/2016/09/01/%E5%AE%89%E8%A3%85-PhxSQL-%E7%AC%94%E8%AE%B0/)
+ - [微信开源PhxSQL在CentOS下编译安装](http://www.zhanghaijun.com/post/968/)
