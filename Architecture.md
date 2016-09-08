@@ -108,7 +108,7 @@ As figure 8 shows, any query to a slave Node will be transfered to the current M
 Consequently Phxsqlproxy ensure that the clients can be always executed queries on the current Master Node since there aren't more than 1 Master globally.
 
 
-# PhxSQL Performance Testing
+# PhxSQL Performance
 
 We used sysbench as a test tool to compare a performance difference between PhxSQL and MySQL semi-sync. Following is the result:
 - Read: PhxSQL is slightly lower than MySQL semi-sync since there phxsqlproxy spends some CPU.
@@ -121,7 +121,7 @@ We used sysbench as a test tool to compare a performance difference between PhxS
 | 500          | Decrease ~13% | Increase ~10%    | Increase ~16% | Decrease ~10% |
 
 
-#### Testing Enviroment and Detail
+### Testing Enviroment and Detail
 * Host Information 
   * CPU : Intel(R) Xeon(R) CPU E5-2420 0 @ 1.90GHz * 24  
   * Memory : 32G  
