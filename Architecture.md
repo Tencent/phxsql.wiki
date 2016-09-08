@@ -23,7 +23,7 @@ The purpose of designing PhxSQL is to solve this defect on MySQL replication(sem
 
 # The Architecture of PhxSQL
 
-![Figure 1](../images/arch/1.png)
+![Figure 1](/tencent-wechat/phxsql/wiki/images/arch/1.png)
 
 To solve the two core defects in MySQL cluster (Data remains consistent after binlog replication and master failover), two modules(phxbinlogsvr, phxsqlproxy) and one MySQL plugin(phxsync_master) were added:
 - phxbinlogsvr is responsible for MySQL binlog replication, MySQL health monitoring and master election
@@ -34,7 +34,7 @@ A host including phxsqlproxy, MySQL, phxbinlogsvr and phxsync_master plugin is c
 
 # PhxSQL Replication Process
 
-![Figure 2](../images/arch/2.jpg)
+![Figure 2](/tencent-wechat/phxsql/wiki/images/arch/2.jpg)
 
 In PhxSQL, MySQL master will not send binlog to slave directly any more. The phxsync_master plugin will send the binlog to the local phxbinlogsvr, which will broadcast binlog to other PhxSQL Nodes via Paxos protocol instead of Semi-sync protocol.
 
@@ -42,7 +42,7 @@ PhxSQL slave receives binlog from the local phxbinlogsvr in the same host instea
 
 > HINT: Paxos library is also implemented by PhxSQL team named PhxPaxos, it is at https://github.com/tencent-wechat/phxpaxos.
 
-![Figure 3](../images/arch/3.png)
+![Figure 3](/tencent-wechat/phxsql/wiki/images/arch/3.png)
 
 The cluster which is composed of multiple phxbinlogsvr can be regarded as a reliable log storage because it use Paxos protocol to replicate binlog among the multipile phxbinlogsvr. PhxSQL uses a reliable log storage to save MySQL's binlog, and the binlog will be global consistency. Every pending binlog(the last binlog written by MySQL before crash) can be queried from phxbinlogsvr to make sure whether it has been saved or not. 
 
@@ -54,7 +54,7 @@ The pending binlog problem can been solved by the reliable log storage which is 
  
 # PhxSQL Master Management
 
-![Figure 5](../images/arch/5.png)
+![Figure 5](/tencent-wechat/phxsql/wiki/images/arch/5.png)
 
 As a normal MySQL failover architecture:
 - Host A was crash before the transaction 3 had been replicated to Host B
@@ -83,7 +83,7 @@ Here are the principle of the PhxSQL master:
  
 # PhxSQL Master Switching Process
 
-![Figure 6](../images/arch/6.png)
+![Figure 6](/tencent-wechat/phxsql/wiki/images/arch/6.png)
 
 PhxSQL has a well-designed master switching process to guarantee data consistency during the master failover period. The details of the master switching process:
   1. Phxbinlogsvr on slave nodes check master lease periodically. Once master lease is expired, goto step 2; 
@@ -98,11 +98,11 @@ PhxSQL solves the server side problem of failover by using phxbinlogsvr, because
   1. MySQL clients still send write requests to the expired master, and will been rejected by MySQL
   2. MySQL clients still send read requests to the expired master, and will read the not up-to-date data
 
-![Figure 7](../images/arch/7.png)
+![Figure 7](/tencent-wechat/phxsql/wiki/images/arch/7.png)
 
 These two problems can not be avoid because MySQL clients are not able to gain the updated information about the master. A proxy has been added to address these problems in PhxSQL, that is called phxsqlproxy.
 
-![Figure 8](../images/arch/8.png)
+![Figure 8](/tencent-wechat/phxsql/wiki/images/arch/8.png)
 
 As figure 8 shows, any query to a slave Node will be transfered to the current Master Node by the phxsqlproxy. 
 Consequently Phxsqlproxy ensure that the clients can be always executed queries on the current Master Node since there aren't more than 1 Master globally.
