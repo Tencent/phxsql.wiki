@@ -13,5 +13,5 @@
  - [PhxSQL强一致同步基础PhxPaxos库原理介绍](http://mp.weixin.qq.com/s?__biz=MzI4NDMyNTU2Mw==&mid=2247483695&idx=1&sn=91ea422913fc62579e020e941d1d059e&scene=21#wechat_redirect)
 
 ### 文章
- - [安装 PhxSQL 笔记 by hzlpy](http://chuzhiyan.com/2016/09/01/%E5%AE%89%E8%A3%85-PhxSQL-%E7%AC%94%E8%AE%B0/)
- - [微信开源PhxSQL在CentOS下编译安装](http://www.zhanghaijun.com/post/968/)
+ - [安装PhxSQL笔记 by hzlpy](http://chuzhiyan.com/2016/09/01/%E5%AE%89%E8%A3%85-PhxSQL-%E7%AC%94%E8%AE%B0/)
+ - [微信开源PhxSQL在CentOS下编译安装步骤 by jingyihome](http://www.zhanghaijun.com/post/968/)
