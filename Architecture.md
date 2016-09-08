@@ -150,7 +150,7 @@ Client Threads：200
 |            | insert.lua      |             | select.lua     |           | OLTP.lua     |               |
 |             | QPS                | Response Time        | QPS              | Response Time      | QPS             | Response Time          |
 |           PhxSQL         | 5076               | 39.34/56.93 | 46334            | 4.21/5.12 | 25657           | 140.16/186.39 |
- |      MySQL semi-sync      | 4055               | 49.27/66.64 | 47528            | 4.10/5.00 | 20391           | 176.39/226.76 |
+|      MySQL semi-sync      | 4055               | 49.27/66.64 | 47528            | 4.10/5.00 | 20391           | 176.39/226.76 |
 
 Client Threads：500
 
