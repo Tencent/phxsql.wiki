@@ -8,9 +8,9 @@
 
 >We use MySQL and Percona interchangeably for they are similar.
 
-Most of MySQL cluster solutions risk data loss and therefore data inconsistency for loss-less replication between a master and slaves. Following are two simple cases:
-- While the latest binlog fail to replica, the other nodes, expired master and some updated slaves which have received this binlog, have to be rollbacked the binlog, but the rollback process in slave doesn’t work now.
-- Some clients continue to read data from the expired master after master failover.
+Most of MySQL cluster solutions risk data loss and therefore data inconsistency for loss-less replication between a master and slaves. Following are two typical cases:
+- The binlog which is being replicated to the slaves before the master crashes, is called pending binlog. The status of the pending binlog is uncertain in a semi-sync system, and there is not a safe way to query the status of the pending binlog. When the master performs crash recovery, it don't known how to process the pending binlog. For example, if the pending binlog hadn't been replicated to any slaves, and a new master had been elected during the old master crashes, the old master should discard the pending binlog. And the situation could be reversed, the old master should commit the binlog.
+- When the old master finish the crash recovery, MySQL client could continue to read from the old master, and receive the not up-to-date data.
 
 > There are some bug reports on these problems:
 - [semi-sync: incorrect crash recovery handling](https://bugs.mysql.com/bug.php?id=80395)
@@ -40,10 +40,10 @@ In PhxSQL, MySQL slaves will not pull binlog from MySQL master directly any more
 
 ![Figure 3](/tencent-wechat/phxsql/wiki/images/arch/3.png)
 
-The cluster which is composed of multiple phxbinlogsvr can be regarded as a reliable log storage because it use Paxos protocol to replicate binlog among the multipile phxbinlogsvr. PhxSQL uses a reliable log storage to save MySQL's binlog, and the binlog will be global consistency. Every pending binlog(the last binlog written by MySQL before crash) can be queried from phxbinlogsvr to make sure whether it has been saved or not. 
+The cluster which is composed of multiple phxbinlogsvr can be regarded as a reliable log storage because it use Paxos protocol to replicate binlog among the multipile phxbinlogsvr. PhxSQL uses a reliable log storage to save MySQL's binlog, and the binlog will be global consistency. Every pending binlog can be queried from phxbinlogsvr to make sure whether it has been saved or not. 
 
 The process of the master and slave:
-- Master: When the MySQL master recovers from crash, the pending binlog is queried from phxbinlogsvr to decide whether to discard (truncate the binlog file) or to commit (apply to innodb). Like figure 4 shows.
+- Master: When the MySQL master performs crash recovery, the pending binlog is queried from phxbinlogsvr to decide whether to discard (truncate the binlog file) or to commit (apply to innodb). Like figure 4 shows.
 - Slave: The binlog which slaves have received is accepted by Paxos protocol, it is global consistency. All slaves have same binlog, there are not pending binlog on slaves.
 
 The pending binlog problem can been solved by the reliable log storage which is composed of multiple phxbinlogsvr.
@@ -53,7 +53,7 @@ The pending binlog problem can been solved by the reliable log storage which is 
 ![Figure 5](/tencent-wechat/phxsql/wiki/images/arch/5.png)
 
 As a normal MySQL failover architecture:
-- Host A was crash before the transaction 3 had been replicated to Host B
+- Host A crashes before the transaction 3 had been replicated to Host B
 - Host B had been elected as a new master
 - Host A was recovery
 - The transaction 4 had been executed on Host B, and had been replicated to Host A
@@ -86,7 +86,7 @@ PhxSQL has a well-designed master switching process to guarantee data consistenc
   2. Phxbinlogsvrs goto step3 if the lastest binlog has been applied to local MySQL, else goto step1; 
   3. Phxbinlogsvrs initiate a master election. One of the phxbinlogsvrs will been elected as master, and the new master will switch the local MySQL as master role (switch the "read-only" variable to "off"). The new master phxbinlogsvr gotos step4, other phxbinlogsvrs goto step1
   4. The master phxbinlogsvr keeps a master lease, and renews lease periodically;
-  5. The old master gets the definitely status of the pending binlog from the phxbinlogsvr when it recovers from crash, so it can decide to discard or to commit the pending binlog. If the new master has been elected, phxbinlogsvr will switch the local MySQL as slave role (switch the "read-only" variable to "on"), and configure the local MySQL to receive binlog from the local phxbinlogsvr.
+  5. The old master gets the definitely status of the pending binlog from the phxbinlogsvr when it performs crash recovery, so it can decide to discard or to commit the pending binlog. If the new master has been elected, phxbinlogsvr will switch the local MySQL as slave role (switch the "read-only" variable to "on"), and configure the local MySQL to receive binlog from the local phxbinlogsvr.
 
 # Request Trasfering
 
