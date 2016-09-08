@@ -1,10 +1,10 @@
 # Abstract
 
-**PhxSQL is a High-availability and Strong-consistency MySQL cluster. PhxSQL is distinguished for its unique support of linearizable consistency, highly availability, both of which are as strong as that of Zookeeper, and serializable isolation level of transaction.**
+**PhxSQL is a high-availability and strong-consistency MySQL cluster. PhxSQL is distinguished for its unique support of linearizable consistency, high availability, both of which are as strong as that of Zookeeper, and serializable isolation level of transaction.**
 
 **PhxSQL  consists of a master node and some slave nodes. With a quorum of nodes working, PhxSQL can provide an uninterrupted service.**
 
-**PhxSQL is built on Percona 5.6, a branch of MySQL, therefore PhxSQL provides almost complete compliance with MySQL. MySQL can be easily replaced by PhxSQL without change of client codes.**
+**PhxSQL is built on Percona 5.6, a branch of MySQL, therefore PhxSQL provides almost complete compliance with MySQL. MySQL can be easily replaced by PhxSQL without any change of client codes.**
 
 >We use MySQL and Percona interchangeably for they are similar.
 
@@ -12,35 +12,31 @@ Most of MySQL cluster solutions risk data loss and therefore data inconsistency 
 - While the latest binlog fail to replica, the other nodes, expired master and some updated slaves which have received this binlog, have to be rollbacked the binlog, but the rollback process in slave doesn’t work now.
 - Some clients continue to read data from the expired master after master failover.
 
-> There are some bug reports related to these problems:
+> There are some bug reports on these problems:
 - [semi-sync: incorrect crash recovery handling](https://bugs.mysql.com/bug.php?id=80395)
 - [Enhanced semisync replication](https://mariadb.atlassian.net/browse/MDEV-162)
 
-> We have issued some articles about the defect on mysql replication(written by Chinese) 
+> We have published some articles about the defect of mysql replication (written in Chinese) 
 - [PhxSQL系列：MySQL数据不一致的背后](http://mp.weixin.qq.com/s?__biz=MzI4NDMyNTU2Mw==&mid=2247483726&idx=1&sn=a295d87b4f6d1394a17b33d7c71989e5&scene=0)。
 
-The purpose of designing PhxSQL is to solve this defect on MySQL replication(semi-sync included). which makes it possible for MySQL to really provide a strong consistent and high available data-service.
+PhxSQL aims to solve this defect of MySQL replication and presents a MySQL cluster guaranteeing consistency and availability as strong as that of Zookeeper.
 
 # The Architecture of PhxSQL
 
 ![Figure 1](/tencent-wechat/phxsql/wiki/images/arch/1.png)
 
-To solve the two core defects in MySQL cluster (Data remains consistent after binlog replication and master failover), two modules(phxbinlogsvr, phxsqlproxy) and one MySQL plugin(phxsync_master) were added:
-- phxbinlogsvr is responsible for MySQL binlog replication, MySQL health monitoring and master election
-- phxsqlproxy is responsible for transfering requests to master if it is a slave
-- phxsync_master is responsible for sending binlog to phxbinlogsvr from MySQL master
- 
-A host including phxsqlproxy, MySQL, phxbinlogsvr and phxsync_master plugin is called a PhxSQL Node. As figure 1 described.
+A PhxSQL node is composed of two modules(phxbinlogsvr, phxsqlproxy) and one MySQL plugin(phxsync_master), as figure 1 illustrated.
+- phxbinlogsvr is responsible for MySQL binlog replication, MySQL health monitoring, and master election
+- phxsqlproxy is responsible for forwarding requests to MySQL master
+- phxsync_master plugin in MySQL master is responsible for intercepting and forwarding binlog to phxbinlogsvr
 
 # PhxSQL Replication Process
 
 ![Figure 2](/tencent-wechat/phxsql/wiki/images/arch/2.jpg)
 
-In PhxSQL, MySQL master will not send binlog to slave directly any more. The phxsync_master plugin will send the binlog to the local phxbinlogsvr, which will broadcast binlog to other PhxSQL Nodes via Paxos protocol instead of Semi-sync protocol.
+In PhxSQL, MySQL slaves will not pull binlog from MySQL master directly any more. The phxsync_master plugin intercepts and forward binlog to a local phxbinlogsvr, the phxbinlogsvr sends it to phxbinlogsvrs on other PhxSQL nodes via Paxos, and MySQL slaves pulls binlog from local phxbinlogsvrs.
 
-PhxSQL slave receives binlog from the local phxbinlogsvr in the same host instead of MySQL master.
-
-> HINT: Paxos library is also implemented by PhxSQL team named PhxPaxos, it is at https://github.com/tencent-wechat/phxpaxos.
+> HINT: PhxSQL team developed a in-house production-level Paxos library called PhxPaxos, which can be found on https://github.com/tencent-wechat/phxpaxos.
 
 ![Figure 3](/tencent-wechat/phxsql/wiki/images/arch/3.png)
 
@@ -81,7 +77,7 @@ Here are the principle of the PhxSQL master:
   4. There is one master at the most or none
   5. Any binlog which is sent from expired master will be rejected
  
-# PhxSQL Master Switching Process
+# PhxSQL Master Election
 
 ![Figure 6](/tencent-wechat/phxsql/wiki/images/arch/6.png)
 
