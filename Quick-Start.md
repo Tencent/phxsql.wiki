@@ -1,7 +1,7 @@
 # 编译安装包
 
 获取源码并编译，编译成功后，对安装包进行打包，得到`phxsql.tar.gz`
-> 编译流程可参考：[PhxSQL详细编译手册](https://github.com/tencent-wechat/phxsql/wiki/%E4%B8%AD%E6%96%87%E8%AF%A6%E7%BB%86%E7%BC%96%E8%AF%91%E6%89%8B%E5%86%8C/_edit)
+> 编译流程可参考：[PhxSQL详细编译手册](https://github.com/tencent-wechat/phxsql/wiki/%E4%B8%AD%E6%96%87%E8%AF%A6%E7%BB%86%E7%BC%96%E8%AF%91%E6%89%8B%E5%86%8C)
 
 #部署PhxSQL
 
