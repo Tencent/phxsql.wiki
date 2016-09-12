@@ -1,4 +1,4 @@
-#PhxSQL节点重新部署
+PhxSQL节点重新部署
 PhxSQL 集群中某节点A数据损坏，需要重新部署该节点A时，流程如下：
 
 1. 进入节点A的phxsql/tools目录，并执行`python2.7 install.py -i IP -p 54321 -g 6000 -y 11111 -P 17000 -a 8001 -f/tmp/data/`
