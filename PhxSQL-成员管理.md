@@ -1,7 +1,7 @@
-PhxSQL节点重新部署
+#PhxSQL节点重新部署
 PhxSQL 集群中某节点A数据损坏，需要重新部署该节点A时，流程如下：
 
-1. 进入节点A的phxsql/tools目录，并执行`python2.7 install.py -i IP -p 54321 -g 6000 -y 11111 -P 17000 -a 8001 -f/tmp/data/`
+1. 进入节点A的phxsql/tools目录，并执行`python2.7 install.py -i IP -p 54321 -g 6000 -y 11111 -P 17000 -a 8001 -f/tmp/data/ -s0`
 
 2. 让节点A的phxbinlogsvr停止工作 `killall -9 phxbinlogsvr`
 > 由于phxbinlogsvr会持续监控mysql的状态，如果发现该节点为slave节点，则持续监控mysql的read_only和super_read_only变量是否开启，如果没有，则设置开启。因此需要让phxbinlogsvr停止工作，才能对mysql进行管理员操作。
@@ -22,4 +22,14 @@ PhxSQL 集群中某节点A数据损坏，需要重新部署该节点A时，流�
 >
 > 不能直接在mysql上执行flush privileges，否则会导致机器间的Binlog数据不一致。
 
+#PhxSQL 加入新节点
 
+1. 进入phxsql/toos目录，执行`phxbinlogsvr_tools -f AddMember -hip -pport -m 新节点ip`
+> ip为当前集群中某个节点的ip，port为phxbinlogsvr的端口
+
+2. 进入新节点，执行"**PhxSQL节点重新部署**"的流程
+
+#PhxSQL 删除节点
+
+1. 进入phxsql/toos目录，执行`phxbinlogsvr_tools -f RemoveMember -hip -pport -m 新节点ip`
+> ip为当前集群中某个节点的ip，port为phxbinlogsvr的端口
