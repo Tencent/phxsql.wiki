@@ -6,6 +6,8 @@
 
 ### 文档
  - [中文详细编译手册](https://github.com/tencent-wechat/phxsql/wiki/%E4%B8%AD%E6%96%87%E8%AF%A6%E7%BB%86%E7%BC%96%E8%AF%91%E6%89%8B%E5%86%8C)
+ - [中文部署手册](https://github.com/tencent-wechat/phxsql/wiki/%E4%B8%AD%E6%96%87%E9%83%A8%E7%BD%B2%E6%89%8B%E5%86%8C)
+ - [PhxSQL 成员管理](https://github.com/tencent-wechat/phxsql/wiki/PhxSQL-%E6%88%90%E5%91%98%E7%AE%A1%E7%90%86)
 
 ### 官方文章
  - [MySQL半同步复制的数据一致性探讨](http://mp.weixin.qq.com/s?__biz=MzI4NDMyNTU2Mw==&mid=2247483726&idx=1&sn=a295d87b4f6d1394a17b33d7c71989e5&scene=0) 
