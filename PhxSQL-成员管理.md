@@ -24,12 +24,12 @@ PhxSQL 集群中某节点A数据损坏，需要重新部署该节点A时，流�
 
 #PhxSQL 加入新节点
 
-1. 进入phxsql/toos目录，执行`phxbinlogsvr_tools -f AddMember -hip -pport -m 新节点ip`
+1. 进入phxsql/sbin目录，执行`phxbinlogsvr_tools_phxrpc -f AddMember -hip -pport -m 新节点ip`
 > ip为当前集群中某个节点的ip，port为phxbinlogsvr的端口
 
 2. 进入新节点，执行"**PhxSQL节点重新部署**"的流程
 
 #PhxSQL 删除节点
 
-1. 进入phxsql/toos目录，执行`phxbinlogsvr_tools -f RemoveMember -hip -pport -m 新节点ip`
+1. 进入phxsql/sbin目录，执行`phxbinlogsvr_tools_phxrpc -f RemoveMember -hip -pport -m 新节点ip`
 > ip为当前集群中某个节点的ip，port为phxbinlogsvr的端口
