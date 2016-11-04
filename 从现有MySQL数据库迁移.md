@@ -9,7 +9,7 @@ PhxSQL使用percona-server-5.6 (对应MySQL 5.6)，参考本文档进行迁移�
 1. 手工新建percona工作目录`mkdir -p /tmp/data/percona.workspace/{data,innodb,binlog,tmp}`。
 
 2. 将原MySQL数据库的`datadir`目录中的数据拷贝至`/tmp/data/percona.workspace/data`，`innodb_data_home_dir`中的数据拷贝至`/tmp/data/percona.workspace/innodb`。不需要拷贝binlog文件，PhxSQL安装后会生成新的binlog。
-> 原MySQL的`datadir`和`innodb_data_home_dir`具体位置根据你原来的`my.cnf`配置确认，如果`innodb_data_home_dir`没有设置，它默认跟`datadir`相等，其中一般ib开头和undo开头的文件是innodb相关的文件。
+> 原MySQL的`datadir`和`innodb_data_home_dir`具体位置根据你原来的`my.cnf`配置确认，如果`innodb_data_home_dir`没有设置，它默认跟`datadir`相等，其中innodb相关的文件一般文件名以ib或undo开头。
 
 3. 检查`/tmp/data/percona.workspace/data/auto.cnf`是否存在，若有，删除它，让PhxSQL生成新的server-uuid。
 
