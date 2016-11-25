@@ -1,6 +1,7 @@
 # English Documents
 
  - [PhxSQL Architecture](/tencent-wechat/phxsql/wiki/Architecture) 
+ - [Quick Start with Docker](https://github.com/tencent-wechat/phxsql/wiki/Quick-Start-with-Docker)
 
 # Chinese Documents
 
