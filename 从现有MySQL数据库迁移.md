@@ -13,7 +13,7 @@ PhxSQL使用percona-server-5.6 (对应MySQL 5.6)，参考本文档进行迁移�
 
 3. 检查`/tmp/data/percona.workspace/data/auto.cnf`是否存在，若有，删除它，让PhxSQL生成新的server-uuid。
 
-4. 三台机都如步骤1,2拷贝了相同的数据库后，分别执行`python2.7 install.py -i IP -p 54321 -g 6000 -y 11111 -P 17000 -a 8001 -f/tmp/data/ -s0`，`-s0`表示保留现有数据库。
+4. 三台机都如步骤1,2拷贝了相同的数据库后，分别执行`python2.7 install.py -i IP -p 54321 -g 6000 -y 11111 -P 17000 -a 8001 -f/tmp/data/ -s1`，`-s1`表示保留现有数据库。
 
 5. 进入常规的PhxSQL部署流程，在其中一台机上执行`./phxbinlogsvr_tools_phxrpc -f InitBinlogSvrMaster -h"ip1,ip2,ip3" -p 17000`，初始化集群。
 > 步骤5开始遇到问题可参考 [部署手册](https://github.com/tencent-wechat/phxsql/wiki/%E4%B8%AD%E6%96%87%E9%83%A8%E7%BD%B2%E6%89%8B%E5%86%8C)。
