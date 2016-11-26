@@ -93,7 +93,7 @@ Assume that your cluster consist of 3 machines which addresses are IP1, IP2 and 
 Run PhxSQL containers on **each machines**:
 
 ```shell
-docker run -d --name phxnode --net host phxsql/phxsql:latest
+docker run -d --name phxnode --net host phxsql/phxsql:latest -i "IP"
 ```
 
 Wait for `phxbinlogsvr`, `phxsqlproxy` and `mysqld` started on each nodes. Display processes of a container with:
