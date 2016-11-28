@@ -62,9 +62,9 @@ Now you can play with the PhxSQL cluster through:
 
 ```shell
 docker exec -it node1 mysql -u root -h $ip1 -P 54321
-# try replacing node1 to node2 or node3, $ip1 to $ip2 or $ip3, 54321 to 54322,
-# and run SQL command "select @@hostname, user();" to understand how PhxSQL
-# fowarding the connections.
+# try replacing node1 to node2 or node3, $ip1 to $ip2 or $ip3, 54321 to 54322, and
+# run SQL command "select @@hostname, user();" to understand how PhxSQL fowarding
+# the connections.
 ```
 
 Try writing some data into cluster through the read/write port 54321:
