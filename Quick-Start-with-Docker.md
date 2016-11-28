@@ -21,6 +21,8 @@ docker run -d --name node2 phxsql/phxsql:latest
 docker run -d --name node3 phxsql/phxsql:latest
 ```
 
+> This will create a new docker volume inside container at `/data`, use `docker rm -v` when you want to remove the container so that the volume will be clean up.
+
 Inspect their IP addresses:
 
 ```bash
@@ -97,6 +99,8 @@ Run PhxSQL containers on **each machines**:
 ```shell
 docker run -d --name phxnode --net host phxsql/phxsql:latest -i "your_inner_ip"
 ```
+
+> This will create a new docker volume inside container at `/data`, use `docker rm -v` when you want to remove the container so that the volume will be clean up. In practice, it's better to use a [data volume container](https://docs.docker.com/engine/tutorials/dockervolumes/#/creating-and-mounting-a-data-volume-container) or a [named volume](https://docs.docker.com/engine/reference/commandline/volume_create/).
 
 Wait for `phxbinlogsvr`, `phxsqlproxy` and `mysqld` started on each nodes. Display processes of a container with:
 
