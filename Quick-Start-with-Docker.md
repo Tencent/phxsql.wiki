@@ -24,9 +24,9 @@ docker run -d --name node3 phxsql/phxsql:latest
 Inspect their IP addresses:
 
 ```bash
-ip1=$(docker inspect --format='{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' node1)
-ip2=$(docker inspect --format='{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' node2)
-ip3=$(docker inspect --format='{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' node3)
+ip1=$(docker inspect -f "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}" node1)
+ip2=$(docker inspect -f "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}" node2)
+ip3=$(docker inspect -f "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}" node3)
 ```
 
 Then you should wait for processes booting in each containers. Display processes of a container with:
@@ -38,19 +38,20 @@ docker top node1 # and node2, node3
 Wait for `phxbinlogsvr`, `phxsqlproxy` and `mysqld`. Once PhxSQL finish booting, `docker top` should display like:
 
 ```
-UID   PID    PPID  CMD
-root  20988  20977 tail -f /dev/null
-root  21166  20988 sh /phxsql/bin/mysqld_safe --defaults-file=/phxsql/etc/my.cnf --super_read_on
-root  21168  20988 /phxsql/sbin/phxbinlogsvr_phxrpc
-root  21179  20988 /phxsql/sbin/phxsqlproxy_phxrpc /phxsql/etc/phxsqlproxy.conf daemon
-root  21180  20988 /phxsql/sbin/phxsqlproxy_phxrpc /phxsql/etc/phxsqlproxy.conf daemon
-999   22556  21166 /phxsql/sbin/mysqld --defaults-file=/phxsql/etc/my.cnf --basedir=/phxsql/perc
+UID     PID     PPID    C    STIME    TTY    TIME        CMD
+root    5888    5871    0    02:49    ?      00:00:00    tail -f /dev/null
+root    6065    5888    0    02:49    ?      00:00:00    sh /phxsql/bin/mysqld_safe --defaults-file=/phxsql/etc/my.cnf --super_read_only
+root    6067    5888    1    02:49    ?      00:00:00    /phxsql/sbin/phxbinlogsvr_phxrpc
+root    6077    5888    4    02:49    ?      00:00:03    /phxsql/sbin/phxsqlproxy_phxrpc /phxsql/etc/phxsqlproxy.conf daemon
+root    6079    5888    4    02:49    ?      00:00:03    /phxsql/sbin/phxsqlproxy_phxrpc /phxsql/etc/phxsqlproxy.conf daemon
+999     7454    6065    0    02:49    ?      00:00:00    /phxsql/sbin/mysqld --defaults-file=/phxsql/etc/my.cnf --basedir=/phxsql/percona.src --datadir=/data/percona.workspace/data --plugin-dir=/phxsql/lib --user=mysql --super-read-only --log-error=/data/percona.workspace/log.err --pid-file=/data/percona.workspace/data/percona.pid --socket=/data/percona.workspace/tmp/percona.sock --port=11111
 ```
 
 Then run `InitBinlogSvrMaster` command on any one of containers:
 
 ```shell
-docker exec -it node1 phxbinlogsvr_tools_phxrpc -f InitBinlogSvrMaster -h "$ip1,$ip2,$ip3" -p 17000
+docker exec -it node1 phxbinlogsvr_tools_phxrpc \
+    -f InitBinlogSvrMaster -h "$ip1,$ip2,$ip3" -p 17000
 ```
 
 The cluster is active after the command finished and showed `add ip IP1 to master done`, `add ip IP2 to master done`, `add ip IP3 to master done`.
@@ -61,8 +62,9 @@ Now you can play with the PhxSQL cluster through:
 
 ```shell
 docker exec -it node1 mysql -u root -h $ip1 -P 54321
-# try replacing node1 to node2 or node3, $ip1 to $ip2 or $ip3, 54321 to 54322, and run SQL
-# command "select @@hostname, user();" to understand how PhxSQL fowarding the connections.
+# try replacing node1 to node2 or node3, $ip1 to $ip2 or $ip3, 54321 to 54322,
+# and run SQL command "select @@hostname, user();" to understand how PhxSQL
+# fowarding the connections.
 ```
 
 Try writing some data into cluster through the read/write port 54321:
@@ -93,7 +95,7 @@ Assume that your cluster consist of 3 machines which addresses are IP1, IP2 and 
 Run PhxSQL containers on **each machines**:
 
 ```shell
-docker run -d --name phxnode --net host phxsql/phxsql:latest -i "IP"
+docker run -d --name phxnode --net host phxsql/phxsql:latest -i "your_inner_ip"
 ```
 
 Wait for `phxbinlogsvr`, `phxsqlproxy` and `mysqld` started on each nodes. Display processes of a container with:
@@ -105,19 +107,20 @@ docker top phxnode
 Once PhxSQL finish booting, `docker top` should display like:
 
 ```
-UID   PID    PPID  CMD
-root  20988  20977 tail -f /dev/null
-root  21166  20988 sh /phxsql/bin/mysqld_safe --defaults-file=/phxsql/etc/my.cnf --super_read_on
-root  21168  20988 /phxsql/sbin/phxbinlogsvr_phxrpc
-root  21179  20988 /phxsql/sbin/phxsqlproxy_phxrpc /phxsql/etc/phxsqlproxy.conf daemon
-root  21180  20988 /phxsql/sbin/phxsqlproxy_phxrpc /phxsql/etc/phxsqlproxy.conf daemon
-999   22556  21166 /phxsql/sbin/mysqld --defaults-file=/phxsql/etc/my.cnf --basedir=/phxsql/perc
+UID     PID     PPID    C    STIME    TTY    TIME        CMD
+root    5888    5871    0    02:49    ?      00:00:00    tail -f /dev/null
+root    6065    5888    0    02:49    ?      00:00:00    sh /phxsql/bin/mysqld_safe --defaults-file=/phxsql/etc/my.cnf --super_read_only
+root    6067    5888    1    02:49    ?      00:00:00    /phxsql/sbin/phxbinlogsvr_phxrpc
+root    6077    5888    4    02:49    ?      00:00:03    /phxsql/sbin/phxsqlproxy_phxrpc /phxsql/etc/phxsqlproxy.conf daemon
+root    6079    5888    4    02:49    ?      00:00:03    /phxsql/sbin/phxsqlproxy_phxrpc /phxsql/etc/phxsqlproxy.conf daemon
+999     7454    6065    0    02:49    ?      00:00:00    /phxsql/sbin/mysqld --defaults-file=/phxsql/etc/my.cnf --basedir=/phxsql/percona.src --datadir=/data/percona.workspace/data --plugin-dir=/phxsql/lib --user=mysql --super-read-only --log-error=/data/percona.workspace/log.err --pid-file=/data/percona.workspace/data/percona.pid --socket=/data/percona.workspace/tmp/percona.sock --port=11111
 ```
 
 After all processes started, run `InitBinlogSvrMaster` command on **one machine**:
 
 ```shell
-docker exec -it phxnode phxbinlogsvr_tools_phxrpc -f InitBinlogSvrMaster -h "IP1,IP2,IP3" -p 17000
+docker exec -it phxnode phxbinlogsvr_tools_phxrpc \
+    -f InitBinlogSvrMaster -h "IP1,IP2,IP3" -p 17000
 ```
 
 The cluster is active after the command finished and showed `add ip IP1 to master done`, `add ip IP2 to master done`, `add ip IP3 to master done`.
