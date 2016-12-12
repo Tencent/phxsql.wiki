@@ -6,12 +6,12 @@ PhxSQL 集群中某节点A数据损坏，需要重新部署该节点A时，流�
 2. 让节点A的phxbinlogsvr停止工作 `killall -9 phxbinlogsvr_phxrpc`
 > 由于phxbinlogsvr会持续监控mysql的状态，如果发现该节点为slave节点，则持续监控mysql的read_only和super_read_only变量是否开启，如果没有，则设置开启。因此需要让phxbinlogsvr停止工作，才能对mysql进行管理员操作。
 
-3. 从其他集群节点中导出数据 `phxsql/percona.src/bin/mysqldump -uroot -h127.0.0.1 -P11111 --all-databases > phxsql.alldata` 
+3. 从其他集群节点中导出数据 `phxsql/percona.src/bin/mysqldump -uroot -S/tmp/data/percona.workspace/tmp/percona.sock --all-databases > phxsql.alldata` 
 > 导出数据需要加上--all-databases 让slave节点和其他节点的数据一致。
 
 4. 将导出的数据phxsql.alldata放到节点A上
 
-5. 重置节点A的mysql数据 `mysql -uroot -h127.0.0.1 -P11111 -e "set global super_read_only=off; set global read_only=off; reset master;"; mysql -uroot -h127.0.0.1 -P11111 < phxsql.alldata`
+5. 重置节点A的mysql数据 `mysql -uroot -S/tmp/data/percona.workspace/tmp/percona.sock -e "set global super_read_only=off; set global read_only=off; reset master;"; mysql -uroot -S/tmp/data/percona.workspace/tmp/percona.sock < phxsql.alldata`
 > 把mysql的read_only和super_read_only开关关闭才能进行管理员操作。并且导出数据前需要reset master把mysql的数据清空。
 
 6. 重启phxbinlogsvr `python2.7 restart.py -pphxbinlogsvr`
