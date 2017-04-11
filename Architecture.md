@@ -15,6 +15,7 @@ Most of MySQL cluster solutions risk data loss and therefore data inconsistency 
 > There are some bug reports on these problems:
 - [semi-sync: incorrect crash recovery handling](https://bugs.mysql.com/bug.php?id=80395)
 - [Enhanced semisync replication](https://mariadb.atlassian.net/browse/MDEV-162)
+- [Phantom-read problem in semi-sync loss-less replication](https://bugs.mysql.com/bug.php?id=83158)
 
 > We have published some articles about the defect of mysql replication (written in Chinese) 
 - [PhxSQL系列：MySQL数据不一致的背后](http://mp.weixin.qq.com/s?__biz=MzI4NDMyNTU2Mw==&mid=2247483726&idx=1&sn=a295d87b4f6d1394a17b33d7c71989e5&scene=0)。
